@@ -16,6 +16,7 @@ public class SyncConfig
     public string PullCoursesAt { get; set; } = "1970-01-01T00:00:00+00:00"; // sunucunun synced_at değeri
     public string PullSessionsAt { get; set; } = "1970-01-01T00:00:00+00:00";
     public string PullAnimalsAt { get; set; } = "1970-01-01T00:00:00+00:00";
+    public string PullNamesAt { get; set; } = "1970-01-01T00:00:00+00:00";
     public DateTime LastPushedUtc { get; set; } = DateTime.MinValue;
 }
 
@@ -247,6 +248,7 @@ public sealed class SyncService
             var arows = await PullAsync("owned_animals", cfg.PullAnimalsAt);
             if (arows.items.Count > 0) { changed |= await OnUi(() => ApplyAnimals(arows.items)); cfg.PullAnimalsAt = arows.last; }
             changed |= await OnUi(MergeDuplicateCourses); // aynı adlı dersleri tek derse indir
+            changed |= await PullNamesAsync();
             if (changed) await OnUi(onDataChanged);
 
             // 2) gönder (yerelde değişenler)
@@ -258,6 +260,7 @@ public sealed class SyncService
             await PushUpsertAsync("owned_animals", animals, "user_id,animal_id");
             await PushDeletesAsync("courses", tombC);
             await PushDeletesAsync("sessions", tombS);
+            await PushNamesAsync(cfg.LastPushedUtc);
             cfg.LastPushedUtc = startedUtc;
             SaveConfig();
             SetStatus($"Senkron tamam · {DateTime.Now:HH:mm:ss}");
@@ -321,6 +324,69 @@ public sealed class SyncService
             }
             else if (U(local.BoughtAt) < bought)
                 local.UpdatedAt = DateTime.UtcNow; // yerel daha önce alınmış: buluttakini düzeltmek için yeniden gönder
+        }
+        return changed;
+    }
+
+    // ---------- hayvan isimleri ----------
+    // Kayıt başına "son yazan kazanır". Boş ad = ilk ada dönüldü (bu da diğer cihazlara yansır).
+    // animal_names tablosu henüz kurulmadıysa isim senkronu sessizce atlanır, ana senkron etkilenmez.
+
+    bool namesMissing;
+
+    async Task<bool> PullNamesAsync()
+    {
+        if (namesMissing) return false;
+        try
+        {
+            var rows = await PullAsync("animal_names", cfg.PullNamesAt);
+            if (rows.items.Count == 0) return false;
+            bool changed = await OnUi(() => ApplyNames(rows.items));
+            cfg.PullNamesAt = rows.last;
+            if (changed) await OnUi(() => Store.Save(data));
+            return changed;
+        }
+        catch (HttpRequestException ex) when (IsMissingTable(ex)) { namesMissing = true; return false; }
+    }
+
+    async Task PushNamesAsync(DateTime since)
+    {
+        if (namesMissing) return;
+        var names = await OnUi(() => SnapshotNames(since));
+        try { await PushUpsertAsync("animal_names", names, "user_id,animal_key"); }
+        catch (HttpRequestException ex) when (IsMissingTable(ex)) { namesMissing = true; }
+    }
+
+    static bool IsMissingTable(HttpRequestException ex) =>
+        ex.Message.StartsWith("404") || ex.Message.Contains("PGRST205") || ex.Message.Contains("42P01");
+
+    List<JsonObject> SnapshotNames(DateTime since)
+    {
+        // Eski sürümden kalan isimlerin zaman damgası yok: bir kez damgalayıp gönder.
+        bool stamped = false;
+        foreach (var key in data.AnimalNames.Keys.Where(k => !data.AnimalNamesUpdated.ContainsKey(k)).ToList())
+        { data.AnimalNamesUpdated[key] = DateTime.UtcNow; stamped = true; }
+        if (stamped) Store.Save(data);
+
+        return data.AnimalNamesUpdated.Where(x => U(x.Value) > since).Select(x => new JsonObject
+        {
+            ["user_id"] = cfg.UserId, ["animal_key"] = x.Key, ["name"] = data.AnimalNames.GetValueOrDefault(x.Key) ?? "",
+            ["updated_at"] = Iso(x.Value)
+        }).ToList();
+    }
+
+    bool ApplyNames(List<JsonObject> rows)
+    {
+        bool changed = false;
+        foreach (var r in rows)
+        {
+            var key = r["animal_key"]!.ToString();
+            var upd = ParseUtc(r["updated_at"]!.ToString());
+            if (data.AnimalNamesUpdated.TryGetValue(key, out var mine) && U(mine) >= upd) continue; // yerel daha yeni
+            var name = r["name"]?.ToString().Trim() ?? "";
+            if (name.Length == 0) data.AnimalNames.Remove(key); else data.AnimalNames[key] = name;
+            data.AnimalNamesUpdated[key] = upd;
+            changed = true;
         }
         return changed;
     }

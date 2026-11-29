@@ -44,6 +44,11 @@ public partial class MainPage
 			Children =
 			{
 				Big("Ayarlar"), Sub("Uygulamayı kendine göre süsle."),
+				Head("Kayıtların"),
+				Card(new VerticalStackLayout { Spacing = 4, Children = {
+					LinkRow("chart", "İstatistikler", "Süreler, seri, dersler ve ısı haritası", () => ShowTab(1)),
+					new BoxView { Color = T("Line"), HeightRequest = 1, Margin = new Thickness(0, 2) },
+					LinkRow("list", "Geçmiş", "Oturum listesi ve dışa aktarma", () => ShowTab(2)) } }, 14),
 				Head("Tema rengi"),
 				Card(new VerticalStackLayout { Spacing = 12, Children = { Lbl("Düğmeler, seçili öğeler ve widget bu rengi kullanır.", 13, false, Muted), swatchRow, hexRow } }),
 				Head("Görünüm"),
@@ -59,6 +64,19 @@ public partial class MainPage
 				Card(new VerticalStackLayout { Spacing = 10, Children = { Lbl("Seçtiğin dönemdeki tüm çalışma kayıtları silinir. Geri alınamaz.", 13, false, Muted), resets } }, 18)
 			}
 		});
+	}
+
+	/// <summary>Ayarlar'da başka sayfaya giden satır: simge, başlık, açıklama, sağda ok.</summary>
+	View LinkRow(string icon, string title, string sub, Action open)
+	{
+		var g = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 12, Padding = new Thickness(4, 8) };
+		var chip = new Border { BackgroundColor = accentSoft, StrokeThickness = 0, WidthRequest = 40, HeightRequest = 40, StrokeShape = new RoundRectangle { CornerRadius = 13 }, Content = Ico(icon, accentDeep, 22), InputTransparent = true };
+		g.Add(chip, 0, 0);
+		g.Add(new VerticalStackLayout { Spacing = 1, VerticalOptions = LayoutOptions.Center, InputTransparent = true, Children = { Lbl(title, 16, true), Lbl(sub, 12, false, Muted) } }, 1, 0);
+		var arrow = Ico("back", Muted, 16); arrow.RotationY = 180;
+		g.Add(arrow, 2, 0);
+		Tap(g, () => { Buzz(); open(); });
+		return g;
 	}
 
 	void RefreshSettings()

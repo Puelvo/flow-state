@@ -55,14 +55,11 @@ public static class TimerNotifier
 				uint accent = TimerWidget.Accent(data);
 				var palette = DayCycle.At(DateTime.Now, DayCycle.Parse(data.GardenTheme));
 				double lit = target > 0 ? Math.Min(1, elapsedSec / target) * 60 : elapsedSec % 3600 / 60;
-				uint fg = data.DarkTheme ? 0xFFF5EEE7 : 0xFF3B2C25;
-
+				// Zemin ve yazı rengi sistemin bildirim kutusundan gelir (telefonun açık/koyu temasına uyar).
 				int Id(string n) => ctx.Resources!.GetIdentifier(n, "id", ctx.PackageName);
 				var v = new RemoteViews(ctx.PackageName, ctx.Resources!.GetIdentifier("notif_timer", "layout", ctx.PackageName));
-				v.SetInt(Id("n_root"), "setBackgroundResource", ctx.Resources!.GetIdentifier(data.DarkTheme ? "notif_bg_dark" : "notif_bg", "drawable", ctx.PackageName));
-				v.SetImageViewBitmap(Id("n_ring"), TimerWidget.SunBitmap(palette, true, lit));
+				v.SetImageViewBitmap(Id("n_ring"), TimerWidget.SunBitmap(palette, true, lit, 44));
 				v.SetTextViewText(Id("n_course"), title);
-				v.SetTextColor(Id("n_time"), TimerWidget.Col(fg)); v.SetTextColor(Id("n_course"), TimerWidget.Col(fg));
 				if (OperatingSystem.IsAndroidVersionAtLeast(24)) v.SetChronometerCountDown(Id("n_time"), target > 0);
 				long baseMs = SystemClock.ElapsedRealtime() + (long)((up ? 0 : target > 0 ? target - elapsedSec : -elapsedSec) * 1000);
 				v.SetChronometer(Id("n_time"), baseMs, null, running && !up);

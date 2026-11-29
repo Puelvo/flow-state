@@ -1,39 +1,63 @@
 namespace FlowState;
 
-/// <summary>Android ana ekran widget'ının resmi: küçük ölçekli bahçe; solda güneş saat, patikada jeep. Yazılar ve düğmeler üstüne ayrıca konur.</summary>
+/// <summary>
+/// Android ana ekran widget'ının arka planı: vaktin gökyüzü geçişi, güneşin çevresinde hâle, gece yıldızlar.
+/// Güneş saat, süre, yazılar ve düğmeler üstüne ayrıca konur.
+/// </summary>
 public static class WidgetScene
 {
     /// <param name="w">Genişlik (dp = tampon pikseli).</param>
-    /// <param name="advance">Son çizimden beri geçen süre; hayvanlar bu kadar ilerletilir (en çok 40 sn).</param>
-    public static void Compose(PixelScene s, int w, int h, AppData data, SkyPalette palette, bool active, bool running, double lit, double advance)
+    /// <param name="sunX">Güneşin merkezi ve yarıçapı (dp); hâle buraya çizilir.</param>
+    public static uint[] Sky(int w, int h, SkyPalette p, int sunX, int sunY, int sunR)
     {
-        bool small = h < 92;                         // tek satır: güneş sığmaz
-        s.Palette = palette;
-        s.Session = active; s.Running = running; s.Lit = lit;
-        s.ShowSun = !small && w >= 200;
-        s.DialZ = 1;
-        s.PathAt = small ? 0.8 : 0.7;
-        int horizon = small ? (int)(h * 0.52) : Math.Max(h - Math.Clamp((int)(h * 0.42), 54, 150), 62);
-        int sun = PixelArt.DialN / 2;
-        int sunY = Math.Max(sun + 1, horizon - sun + 12);
-        s.Layout(w, h, horizon, 12 + sun, sunY);
-        s.SetAvoid(w - 128, h - 48, w - 8);
-        s.SetGarden(ZooCatalog.Animals.Where(a => Zoo.Owns(data, a.Id)).Select(a => a.Id), ZooSpecials.All(data).Take(3),
-            ZooCatalog.Decors.Where(x => Zoo.Owns(data, x.Key) && x.Id is not ("sign" or "fence" or "swing")).Select(x => x.Id), 5, false, null);
-        for (double t = Math.Clamp(advance, 0.1, 40); t > 0; t -= 0.08) s.Update(0.08);
-        s.Render();
-        Round(s, Math.Min(22, h / 3));
+        var px = new uint[w * h];
+        uint top = p.SkyTop | 0xFF000000u, bottom = p.SkyBottom | 0xFF000000u, glow = p.Glow;
+        double glowA = (glow >> 24) / 255.0;
+        for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            int bayer = ((x & 1) * 2 + (y & 1) * 3) % 4;               // 2×2 titreme: bantlar piksel piksel karışır
+            double t = Math.Floor(Math.Clamp((double)y / Math.Max(1, h - 1) * 7 + (bayer - 1.5) * 0.18, 0, 6.99)) / 6;
+            uint c = PixelArt.Mix(top, bottom, t);
+            double dx = x - sunX, dy = y - sunY, d = Math.Sqrt(dx * dx + dy * dy) / (sunR * 1.55);
+            if (d < 1)
+            {
+                double k = Math.Floor((1 - d) * 4 + (bayer - 1.5) * 0.2) / 4;   // basamaklı hâle
+                if (k > 0) c = PixelArt.Mix(c, glow | 0xFF000000u, Math.Clamp(k, 0, 1) * glowA * 1.3);
+            }
+            px[y * w + x] = c;
+        }
+
+        // Gece yıldızları: sabit tohumla, güneşin uzağında, gökyüzünün üst üçte ikisinde.
+        if (p.Stars > 0.05)
+        {
+            var rnd = new Random(7);
+            int n = (int)(w * h / 260.0 * p.Stars);
+            for (int i = 0; i < n; i++)
+            {
+                int x = rnd.Next(w), y = rnd.Next(Math.Max(1, h * 2 / 3));
+                double dx = x - sunX, dy = y - sunY;
+                if (dx * dx + dy * dy < sunR * sunR * 2.6) continue;
+                uint s = PixelArt.Mix(px[y * w + x], 0xFFFFFFFF, (0.45 + 0.5 * rnd.NextDouble()) * p.Stars);
+                px[y * w + x] = s;
+                if (rnd.Next(5) == 0 && x + 1 < w && y + 1 < h)             // birkaç iri yıldız
+                { px[y * w + x + 1] = s; px[(y + 1) * w + x] = s; px[(y + 1) * w + x + 1] = s; }
+            }
+        }
+
+        Round(px, w, h, Math.Min(22, h / 3));
+        return px;
     }
 
     /// <summary>Piksel basamaklı yuvarlak köşeler (saydam).</summary>
-    static void Round(PixelScene s, int r)
+    static void Round(uint[] px, int w, int h, int r)
     {
         for (int y = 0; y < r; y++)
         for (int x = 0; x < r; x++)
         {
             double dx = r - x - 0.5, dy = r - y - 0.5;
             if (dx * dx + dy * dy <= r * r) continue;
-            s.Buf[y * s.W + x] = s.Buf[y * s.W + s.W - 1 - x] = s.Buf[(s.H - 1 - y) * s.W + x] = s.Buf[(s.H - 1 - y) * s.W + s.W - 1 - x] = 0;
+            px[y * w + x] = px[y * w + w - 1 - x] = px[(h - 1 - y) * w + x] = px[(h - 1 - y) * w + w - 1 - x] = 0;
         }
     }
 }

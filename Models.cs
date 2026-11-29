@@ -97,7 +97,16 @@ public class AppData
 
     public bool WidgetStrip { get; set; }                                      // masaüstü widget'ı şerit (Sessiz Bakış) görünümünde
     public bool DarkTheme { get; set; }                                        // koyu tema (yalnız bu cihazda)
-    public Dictionary<string, string> AnimalNames { get; set; } = new();       // hayvanlara verilen isimler (yalnız bu cihazda)
+    public Dictionary<string, string> AnimalNames { get; set; } = new();       // hayvanlara verilen isimler (senkronlanır)
+    public Dictionary<string, DateTime> AnimalNamesUpdated { get; set; } = new(); // isim başına son değişiklik (UTC); ilk ada dönüş de iz bırakır
+
+    /// <summary>Bir hayvanın adını değiştirir; boş ad varsayılana döndürür. Senkron için zaman damgası bırakır.</summary>
+    public void SetAnimalName(string key, string name)
+    {
+        name = name.Trim();
+        if (name.Length == 0) AnimalNames.Remove(key); else AnimalNames[key] = name;
+        AnimalNamesUpdated[key] = DateTime.UtcNow;
+    }
 }
 
 public static class Store

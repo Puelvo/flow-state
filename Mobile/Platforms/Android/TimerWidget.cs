@@ -9,7 +9,7 @@ using Microsoft.Maui.Storage;
 
 namespace FlowState.Mobile;
 
-/// <summary>Ana ekran widget'ı: uygulamadaki piksel bahçe (güneş saat, hayvanlar, jeep), canlı süre, ders adı ve başlat/duraklat/bitir düğmeleri.</summary>
+/// <summary>Ana ekran widget'ı: vaktin gökyüzünde büyük güneş saat ve içinde canlı süre; ders adı, durum ve başlat/duraklat/bitir düğmeleri.</summary>
 [BroadcastReceiver(Label = "Flow State", Exported = true)]
 [IntentFilter(new[] { "android.appwidget.action.APPWIDGET_UPDATE" })]
 [MetaData("android.appwidget.provider", Resource = "@xml/timer_widget_info")]
@@ -24,12 +24,6 @@ public class TimerWidgetProvider : AppWidgetProvider
 	}
 
 	public override void OnAppWidgetOptionsChanged(Context? context, AppWidgetManager? appWidgetManager, int appWidgetId, Bundle? newOptions) => TimerWidget.Refresh();
-
-	public override void OnDeleted(Context? context, int[]? appWidgetIds)
-	{
-		base.OnDeleted(context, appWidgetIds);
-		TimerWidget.Forget(appWidgetIds);
-	}
 
 	public override void OnDisabled(Context? context)
 	{
@@ -110,11 +104,23 @@ public static class TimerWidget
 				bool small = hDp < 92;
 
 				var v = new RemoteViews(ctx.PackageName, Layout(small ? "widget_timer_small" : "widget_timer"));
-				v.SetImageViewBitmap(Id("w_scene"), SceneBitmap(id, wDp, hDp, data, palette, active, running, lit));
 
-				uint fg = nightSky ? 0xFFFFFFFF : 0xFF3B2C25, sub = nightSky ? 0xFFC9D3FF : 0xFF8A756A;
-				v.SetInt(Id("w_info"), "setBackgroundResource", Drawable(nightSky ? "widget_glass_dark" : "widget_glass"));
-				v.SetTextColor(Id("w_course"), Col(fg)); v.SetTextColor(Id("w_time"), Col(fg)); v.SetTextColor(Id("w_status"), Col(sub));
+				// Güneş saat, kenar boşlukları düşülmüş yükseklik kadar kare; disk resmin %74'ü.
+				int sunDp = Math.Max(32, hDp - (small ? 8 : 24)), padX = small ? 8 : 12;
+				v.SetImageViewBitmap(Id("w_scene"), Sprites.ToBitmap(WidgetScene.Sky(wDp, hDp, palette, padX + sunDp / 2, hDp / 2, sunDp * 37 / 106), wDp, hDp, wDp * hDp > 60000 ? 2 : 3));
+				v.SetImageViewBitmap(Id("w_sun"), SunBitmap(palette, active, lit, sunDp));
+
+				uint fg = nightSky ? 0xFFFFFFFF : 0xFF3B2C25, sub = nightSky ? 0xFFC9D3FF : 0xFF6E5A50;
+				v.SetTextColor(Id("w_course"), Col(fg)); v.SetTextColor(Id("w_status"), Col(sub));
+				if (small) v.SetTextColor(Id("w_time"), Col(fg));
+				else
+				{
+					// Süre diskin içinde: disk her zaman açık renkli, yazı koyu. Saat geçince (s:dd:ss) yazı küçülür.
+					v.SetTextColor(Id("w_time"), Col(0xFF3B2C25));
+					bool hours = Math.Max(elapsed, target) >= 3600;
+					float disc = sunDp * 78f / 106f;
+					v.SetTextViewTextSize(Id("w_time"), (int)Android.Util.ComplexUnitType.Dip, Math.Clamp(disc * 0.8f / ((hours ? 7 : 5) * 0.6f), 11, 30));
+				}
 				if (OperatingSystem.IsAndroidVersionAtLeast(24)) v.SetChronometerCountDown(Id("w_time"), target > 0);
 				long now = SystemClock.ElapsedRealtime();
 				v.SetChronometer(Id("w_time"), up ? now : target > 0 ? now + (long)((target - elapsed) * 1000) : now - (long)(elapsed * 1000), null, running && !up);
@@ -131,7 +137,7 @@ public static class TimerWidget
 				mgr.UpdateAppWidget(id, v);
 			}
 
-			// Çalışırken ışınlar ve jeep ilerlesin diye yarım dakikada bir yenile.
+			// Çalışırken güneş saatin ışınları ilerlesin diye yarım dakikada bir yenile.
 			var am = ctx.GetSystemService(Context.AlarmService) as AlarmManager;
 			if (running) am?.SetAndAllowWhileIdle(AlarmType.ElapsedRealtime, SystemClock.ElapsedRealtime() + TickMs, TickIntent());
 			else CancelTick();
@@ -147,7 +153,6 @@ public static class TimerWidget
 
 	// ---------- çizimler ----------
 
-	static int Drawable(string name) => Ctx.Resources!.GetIdentifier(name, "drawable", Ctx.PackageName);
 	internal static AG.Color Col(uint c) => new(unchecked((int)c));
 
 	internal static uint Accent(AppData data)
@@ -157,27 +162,15 @@ public static class TimerWidget
 
 	internal static uint OnAccent(uint a) => (0.299 * (a >> 16 & 255) + 0.587 * (a >> 8 & 255) + 0.114 * (a & 255)) / 255 > 0.72 ? 0xFF3B2C25 : 0xFFFFFFFF;
 
-	// Widget başına bir sahne: süreç yaşadıkça hayvanlar ve jeep kaldıkları yerden sürer.
-	static readonly Dictionary<int, (PixelScene Scene, DateTime At)> scenes = new();
-
-	internal static void Forget(int[]? ids) { foreach (var id in ids ?? Array.Empty<int>()) scenes.Remove(id); }
-
-	static AG.Bitmap SceneBitmap(int id, int w, int h, AppData data, SkyPalette palette, bool active, bool running, double lit)
-	{
-		bool fresh = !scenes.TryGetValue(id, out var e);
-		var s = fresh ? new PixelScene(Sprites.Load) { Z = 1, CloudZ = 1 } : e.Scene;
-		WidgetScene.Compose(s, w, h, data, palette, active, running, lit, fresh ? 20 : (DateTime.UtcNow - e.At).TotalSeconds);
-		scenes[id] = (s, DateTime.UtcNow);
-		return Sprites.ToBitmap(s.Buf, s.W, s.H, w * h > 60000 ? 2 : 3);
-	}
-
-	/// <summary>Güneş saat (bildirimde): disk ve ışınlar.</summary>
-	internal static AG.Bitmap SunBitmap(SkyPalette p, bool active, double lit)
+	/// <summary>Güneş saat: disk ve ışınlar. sizeDp verilirse ekranda bulanıklaşmasın diye o boyuta yakın ölçekte üretilir.</summary>
+	internal static AG.Bitmap SunBitmap(SkyPalette p, bool active, double lit, int sizeDp = 0)
 	{
 		var rays = PixelArt.SunRays(p, active, lit); var disc = PixelArt.SunDisc(p);
 		var px = (uint[])rays.Px.Clone();
 		for (int i = 0; i < px.Length; i++) if (disc.Px[i] != 0) px[i] = disc.Px[i];
-		return Sprites.ToBitmap(px, rays.W, rays.H, 2);
+		float density = Ctx.Resources?.DisplayMetrics?.Density ?? 2.75f;
+		int k = sizeDp > 0 ? Math.Clamp((int)Math.Ceiling(sizeDp * density / PixelArt.DialN), 2, 6) : 2;
+		return Sprites.ToBitmap(px, rays.W, rays.H, k);
 	}
 
 	internal static AG.Bitmap ButtonBitmap(string icon, uint face, uint fg, int w, int h)

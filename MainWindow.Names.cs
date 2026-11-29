@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 namespace FlowState;
 
 // Hayvanların isimleri: her dostun sevimli bir varsayılan adı vardır; çift tıklayarak (ya da Dostlar'da üstüne tıklayarak) değiştirilir.
-// İsimler yalnızca bu cihazda saklanır (AppData.AnimalNames).
+// İsimler AppData.AnimalNames'te saklanır ve hesaba senkronlanır (Supabase: animal_names).
 public partial class MainWindow
 {
     const int MaxName = 16;
@@ -23,8 +23,8 @@ public partial class MainWindow
         FrameworkElement portrait = kind is { } k ? SpecialImage(id, k, 64, locked: false) : SpriteImage(id, 64, silhouette: false, ZooPose.Happy);
         var name = AskName(NameOf(key), portrait);
         if (name == null) return;
-        if (name.Length == 0) data.AnimalNames.Remove(key); else data.AnimalNames[key] = name;
-        Store.Save(data);
+        data.SetAnimalName(key, name);
+        Save();
         zooKey = "";
         UpdateAll();
     }

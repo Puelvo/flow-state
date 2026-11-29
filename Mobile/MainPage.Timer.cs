@@ -182,13 +182,22 @@ public partial class MainPage
 #endif
 	}
 
-	static async Task AskNotifyPermission()
+	/// <summary>Bildirim izni sonradan verildi: süren oturumun bildirimini hemen göster.</summary>
+	public void NotificationsAllowed() => MainThread.BeginInvokeOnMainThread(SyncNotification);
+
+	static bool offeredSettings; // "ayarları aç" önerisi her açılışta en çok bir kez
+
+	async Task AskNotifyPermission()
 	{
 #if ANDROID
 		try
 		{
-			if (await Permissions.CheckStatusAsync<Permissions.PostNotifications>() != PermissionStatus.Granted)
-				await Permissions.RequestAsync<Permissions.PostNotifications>();
+			if (NotifyPermission.Granted || Platform.CurrentActivity is not { } a) return;
+			if (!NotifyPermission.Blocked(a)) { NotifyPermission.Request(a); return; }
+			if (offeredSettings) return;
+			offeredSettings = true;
+			if (await DisplayAlert("Bildirimler kapalı", "Süren ve Duraklat / Bitir düğmeleri bildirimde görünsün diye Flow State'e bildirim izni ver.", "Ayarları aç", "Şimdi değil"))
+				NotifyPermission.OpenSettings(a);
 		}
 		catch { }
 #else

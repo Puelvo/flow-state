@@ -287,9 +287,8 @@ public partial class MainPage
 	{
 		var n = await DisplayPromptAsync("Adı ne olsun?", "Boş bırakırsan ilk adına döner.", "Kaydet", "Vazgeç", null, 16, null, ThemeTable.NameOf(data, key));
 		if (n == null) return;
-		n = n.Trim();
-		if (n.Length == 0) data.AnimalNames.Remove(key); else data.AnimalNames[key] = n;
-		Store.Save(data);
+		data.SetAnimalName(key, n);
+		Store.Save(data); sync.MarkDirty();
 		if (tab == ZooTab) RefreshZoo();
 	}
 

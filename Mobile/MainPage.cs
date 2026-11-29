@@ -69,8 +69,8 @@ public partial class MainPage : ContentPage
 		body = new Grid();
 		views = new View[NavCount];
 		views[0] = BuildWorkView();
-		views[1] = Scroll(new VerticalStackLayout { Padding = new Thickness(20, 8, 20, 120), Children = { Big("İstatistikler"), Sub("Çalıştığın her dakika burada birikiyor."), statsBox } });
-		views[2] = Scroll(new VerticalStackLayout { Padding = new Thickness(20, 8, 20, 120), Children = { Big("Geçmiş"), Sub("Her oturum küçük bir adım."), BuildHistoryTools(), historyBox } });
+		views[1] = Scroll(new VerticalStackLayout { Padding = new Thickness(20, 8, 20, 120), Children = { BackToSettings(), Big("İstatistikler"), Sub("Çalıştığın her dakika burada birikiyor."), statsBox } });
+		views[2] = Scroll(new VerticalStackLayout { Padding = new Thickness(20, 8, 20, 120), Children = { BackToSettings(), Big("Geçmiş"), Sub("Her oturum küçük bir adım."), BuildHistoryTools(), historyBox } });
 		views[ZooTab] = BuildZooView();
 		views[SocialTab] = BuildSocialView();
 		views[SettingsTab] = BuildSettingsView();
@@ -82,24 +82,45 @@ public partial class MainPage : ContentPage
 		ShowTab(tab);
 	}
 
+	/// <summary>Alt çubuktaki sekmeler. İstatistik ve Geçmiş çubukta yok, Ayarlar'ın içinden açılır (kalabalık olmasın).</summary>
+	static readonly int[] NavTabs = { 0, ZooTab, SocialTab, SettingsTab };
+	static bool UnderSettings(int t) => t is 1 or 2;
+
 	/// <summary>Sekmeler: ortak bar yok; her sekme kendi hapında, altta yüzer.</summary>
 	View BuildNav()
 	{
-		var row = new Grid { ColumnSpacing = 5, Margin = new Thickness(10, 0, 10, 12), VerticalOptions = LayoutOptions.End, CascadeInputTransparent = false, InputTransparent = true };
-		for (int i = 0; i < NavCount; i++)
+		var row = new Grid { ColumnSpacing = 6, Margin = new Thickness(12, 0, 12, 12), VerticalOptions = LayoutOptions.End, CascadeInputTransparent = false, InputTransparent = true };
+		navItems = new Border[NavCount];
+		for (int c = 0; c < NavTabs.Length; c++)
 		{
 			row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-			int idx = i;
-			navItems[i] = new Border { StrokeThickness = 0, HeightRequest = 54, Padding = 0, StrokeShape = new RoundRectangle { CornerRadius = 18 }, Shadow = SoftShadow };
-			Tap(navItems[i], () => { Buzz(); ShowTab(idx); });
-			row.Add(navItems[i], i, 0);
+			int idx = NavTabs[c];
+			navItems[idx] = new Border { StrokeThickness = 0, HeightRequest = 54, Padding = 0, StrokeShape = new RoundRectangle { CornerRadius = 18 }, Shadow = SoftShadow };
+			Tap(navItems[idx], () => { Buzz(); ShowTab(idx); });
+			row.Add(navItems[idx], c, 0);
 		}
 		return row;
 	}
 
+	/// <summary>İstatistik ve Geçmiş sayfalarının başındaki "Ayarlar'a dön" hapı.</summary>
+	View BackToSettings()
+	{
+		var b = Candy(Row("back", "Ayarlar", Text, 14), Panel2, () => ShowTab(SettingsTab), 40, 14, new Thickness(14, 0));
+		b.HorizontalOptions = LayoutOptions.Start; b.Margin = new Thickness(0, 4, 0, 6);
+		return b;
+	}
+
+	/// <summary>Android geri tuşu: İstatistik/Geçmiş'ten Ayarlar'a döner.</summary>
+	protected override bool OnBackButtonPressed()
+	{
+		if (UnderSettings(tab)) { ShowTab(SettingsTab); return true; }
+		return base.OnBackButtonPressed();
+	}
+
 	void StyleNav(int i)
 	{
-		bool on = i == tab;
+		if (navItems[i] == null) return;
+		bool on = i == tab || (i == SettingsTab && UnderSettings(tab));
 		var fg = on ? onAccent : Muted;
 		navItems[i].BackgroundColor = on ? accent : T("Chip");
 		var col = new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, InputTransparent = true, Children = { Ico(Tabs[i].Icon, fg, 22), new Label { Text = Tabs[i].Name, FontSize = 10, FontFamily = F8, TextColor = fg, HorizontalTextAlignment = TextAlignment.Center, LineBreakMode = LineBreakMode.NoWrap } } };
