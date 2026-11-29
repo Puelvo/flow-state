@@ -1,4 +1,4 @@
-# Assets\pixellab\src içindeki pixellab sayfalarından hayvan başına yürüme şeridi üretir.
+﻿# Assets\pixellab\src içindeki pixellab sayfalarından hayvan başına yürüme şeridi üretir.
 # Çıktı: Assets\pixellab\<id>_walk.png (32x32 kareler yan yana, sağa bakar, kare 0 = duruş)
 #        Assets\pixellab\<id>_sil.png  (kare 0'ın koyu silueti)
 # Çalıştır: powershell -ExecutionPolicy Bypass -File tools\build-sprites.ps1
@@ -62,14 +62,19 @@ function Strip([string]$id, [object[]]$frames, [bool]$fillHoles = $false, [strin
 $sheet = New-Object System.Drawing.Bitmap (Join-Path $src "sheet.png")
 $lion  = New-Object System.Drawing.Bitmap (Join-Path $src "lion_walk_src.png")
 $rhino = New-Object System.Drawing.Bitmap (Join-Path $src "rhino_walk_src.png")
+$zebra = New-Object System.Drawing.Bitmap (Join-Path $src "zebra_walk_src.png")
+$giraffe = New-Object System.Drawing.Bitmap (Join-Path $src "giraffe_walk_src.png")
 
 # Gerçek yürüyüş döngüsü olanlar (9 kare). Aslan sayfası sola bakıyor → çevrilir.
 Strip "lion"  @(0..8 | ForEach-Object { ,@($lion, $_, 0, $true, 0) })
 Strip "rhino" @(0..8 | ForEach-Object { ,@($rhino, ($_ % 3), [int][math]::Floor($_ / 3), $false, 0) }) $true
+# Zebra ve zÃ¼rafa: 3x3 sayfa, saÄŸa bakar, satÄ±r satÄ±r okunur.
+Strip "zebra"   @(0..8 | ForEach-Object { ,@($zebra, ($_ % 3), [int][math]::Floor($_ / 3), $false, 0) })
+Strip "giraffe" @(0..8 | ForEach-Object { ,@($giraffe, ($_ % 3), [int][math]::Floor($_ / 3), $false, 0) })
 
 # Henüz yürüyüş sayfası olmayanlar: ana sayfadan iki poz + 1 piksel zıplama (geçici).
 # @(sütun, satır) çiftleri: duruş, adım
-$temp = @{ zebra = @(0, 3, 1, 3); giraffe = @(0, 0, 1, 0); elephant = @(1, 6, 2, 6) }
+$temp = @{ elephant = @(1, 6, 2, 6) }
 foreach ($id in $temp.Keys) {
   $t = $temp[$id]
   $fr = New-Object System.Collections.ArrayList
@@ -94,4 +99,4 @@ foreach ($id in $poses.Keys) {
   foreach ($p in $poses[$id]) { if ($null -eq $p) { [void]$fr.Add($null) } else { [void]$fr.Add(@($sheet, $p[0], $p[1], $p[2], 0)) } }
   Strip $id $fr.ToArray() $false "poses"
 }
-$sheet.Dispose(); $lion.Dispose(); $rhino.Dispose()
+$sheet.Dispose(); $lion.Dispose(); $rhino.Dispose(); $zebra.Dispose(); $giraffe.Dispose()
