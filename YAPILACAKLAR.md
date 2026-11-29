@@ -15,8 +15,8 @@ Yapıldı, masaüstü ve Android derleniyor:
 
 Sırada:
 - [x] **Kart açıkken arka planın griye dönmesi** (29 Kasım): sebep gölge değil, karartma katmanı. `BoxView` yarı saydam rengi Android'de opak gri çiziyordu; `ShowOverlay`'de `Grid` zeminine çevrildi. Kadran ve ödül kartında telefonda doğrulandı.
-- [x] Widget telefonda görüldü (29 Kasım): 4x2'de güneş çok büyüktü, durdur düğmesi kırpılıyor ve "Odaklanıyorsun" kesiliyordu. Güneş artık sağ sütuna en az 120dp bırakacak kadar küçülüyor (`TimerWidget.cs`, `widget_timer.xml`). **Düzeltilmiş hali telefona kuruldu, henüz bakılmadı.**
-- [ ] Bildirimi deneme uygulamasında görsel kontrol et (kutu içinde kutu gitti mi?).
+- [x] Widget telefonda görüldü (29 Kasım): 4x2'de güneş çok büyüktü, durdur düğmesi kırpılıyor ve "Odaklanıyorsun" kesiliyordu. Güneş artık sağ sütuna en az 120dp bırakacak kadar küçülüyor (`TimerWidget.cs`, `widget_timer.xml`). Düzeltilmiş hali 30 Kasım'da onaylandı.
+- [x] Bildirim deneme uygulamasında görüldü, onaylandı (30 Kasım).
 
 Deneme düzeni: Mobil artık bu bilgisayarda derleniyor (.NET 10: `%LOCALAPPDATA%\dotnet10\dotnet.exe`, Android API 36 kurulu).
 Kaynak `C:\fsb_widget`'a kopyalanıp şu kimlikle derlenir: `-p:ApplicationId=com.puelvo.flowstate.dev "-p:ApplicationTitle=Flow State Dev" -p:EmbedAssembliesIntoApk=true -p:RuntimeIdentifier=android-arm64`.
@@ -43,7 +43,6 @@ Telefona "Flow State Dev" olarak kurulur, asıl uygulamaya dokunmaz. Telefon USB
 ## 2. Sıradaki işler
 
 - [ ] **Hayvan yürüyüşleri:** zebra ve zürafa geldi (29 Kasım, 9 kare). Filin gerçek yürüyüş kareleri hâlâ yok (iki poz ve zıplama).
-- [ ] **`tools/SpriteGen`'i GitHub'a yedekle:** dört kaynak dosyanın tek kopyası bilgisayarda.
 - [x] **Hayvan isimlerinin senkronu** (29 Kasım)
 - [ ] **Şifremi unuttum** (masaüstü ve Android).
 - [x] README güncellendi (29 Kasım)
@@ -79,7 +78,7 @@ Telefona "Flow State Dev" olarak kurulur, asıl uygulamaya dokunmaz. Telefon USB
 ## Çalışma kuralları
 
 - Commit ve push yalnızca kullanıcı isteyince. `main`'e push otomatik olarak yeni sürüm (APK ve exe) yayımlar.
-- `tools/SpriteGen` şimdilik commit'e katılmaz. İmza anahtarı ve şifreler depoya girmez.
+- İmza anahtarı ve şifreler depoya girmez.
 - Uygulamayı denerken gerçek hesaba örnek veri yazma: yalıtılmış kopya kullan (geçici veri klasörü, sahte sunucu adresi).
 - Günlük hedef özelliğini ve güneşin altına teşvik yazısını yeniden ekleme. Ortak düğme barı ve sahneyi kapatan büyük arayüz istenmiyor.
 - Android'i yerelde derlemek için kaynağı ASCII yollu bir klasöre kopyala (`Masaüstü` yolundaki ü derlemeyi bozar).
