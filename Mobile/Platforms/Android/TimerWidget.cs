@@ -36,6 +36,7 @@ public static class TimerWidget
 {
 	public const string ActTick = "com.puelvo.flowstate.WIDGET_TICK";
 	const long TickMs = 30_000;
+	const int InfoDp = 120;          // büyük düzende sağ sütunun en az genişliği
 
 	static Context Ctx => Android.App.Application.Context;
 
@@ -106,9 +107,19 @@ public static class TimerWidget
 				var v = new RemoteViews(ctx.PackageName, Layout(small ? "widget_timer_small" : "widget_timer"));
 
 				// Güneş saat, kenar boşlukları düşülmüş yükseklik kadar kare; disk resmin %74'ü.
+				// Büyük düzende sağdaki sütuna (düğmeler 108dp + durum yazısı) en az InfoDp kalsın diye genişlikle de sınırlanır.
 				int sunDp = Math.Max(32, hDp - (small ? 8 : 24)), padX = small ? 8 : 12;
+				if (!small) sunDp = Math.Max(56, Math.Min(sunDp, wDp - 2 * padX - 12 - InfoDp));
 				v.SetImageViewBitmap(Id("w_scene"), Sprites.ToBitmap(WidgetScene.Sky(wDp, hDp, palette, padX + sunDp / 2, hDp / 2, sunDp * 37 / 106), wDp, hDp, wDp * hDp > 60000 ? 2 : 3));
-				v.SetImageViewBitmap(Id("w_sun"), SunBitmap(palette, active, lit, sunDp));
+				var sun = SunBitmap(palette, active, lit, sunDp);
+				if (!small)
+				{
+					// Düzende boyut verilmez (wrap_content): resim tam sunDp boyunda üretilir.
+					int px = (int)Math.Round(sunDp * (ctx.Resources?.DisplayMetrics?.Density ?? 2.75f));
+					sun = AG.Bitmap.CreateScaledBitmap(sun, px, px, false)!;
+					sun.Density = (int)(ctx.Resources?.DisplayMetrics?.DensityDpi ?? Android.Util.DisplayMetricsDensity.Default);    // ekranda tam px boyunda dursun
+				}
+				v.SetImageViewBitmap(Id("w_sun"), sun);
 
 				uint fg = nightSky ? 0xFFFFFFFF : 0xFF3B2C25, sub = nightSky ? 0xFFC9D3FF : 0xFF6E5A50;
 				v.SetTextColor(Id("w_course"), Col(fg)); v.SetTextColor(Id("w_status"), Col(sub));

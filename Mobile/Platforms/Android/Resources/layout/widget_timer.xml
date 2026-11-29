@@ -19,15 +19,15 @@
 		android:orientation="horizontal"
 		android:padding="12dp">
 
+		<!-- Güneşin boyutu kodda verilir (resim tam o boyda üretilir), sağ sütun sıkışmasın diye genişliğe göre de sınırlanır. -->
 		<FrameLayout
 			android:layout_width="wrap_content"
-			android:layout_height="match_parent">
+			android:layout_height="wrap_content">
 
 			<ImageView
 				android:id="@+id/w_sun"
 				android:layout_width="wrap_content"
-				android:layout_height="match_parent"
-				android:adjustViewBounds="true"
+				android:layout_height="wrap_content"
 				android:contentDescription="@null"
 				android:scaleType="fitCenter" />
 

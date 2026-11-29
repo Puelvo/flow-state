@@ -297,7 +297,8 @@ public partial class MainPage
 	void ShowOverlay(View card, bool dismiss)
 	{
 		overlay.Children.Clear();
-		var back = new BoxView { Color = Color.FromArgb("#70201820") };
+		// BoxView yarı saydam rengi Android'de opak gri çiziyordu (bahçe kayboluyordu); Grid zemini doğru karartıyor.
+		var back = new Grid { BackgroundColor = Color.FromArgb("#70201820") };
 		if (dismiss) Tap(back, CloseOverlay);
 		overlay.Children.Add(back);
 		overlay.Children.Add(card);

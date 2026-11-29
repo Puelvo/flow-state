@@ -14,8 +14,9 @@ Yapıldı, masaüstü ve Android derleniyor:
 - Widget: büyük güneş saat tasarımı (gökyüzü zemin, süre güneşin içinde). **Telefonda henüz bakılmadı.**
 
 Sırada:
-- [ ] **Oturum sonu kartı açıkken arka plan (bahçe ve alt çubuk) tamamen griye dönüyor**, kart kapanınca geri geliyor. Deneme uygulamasında da oluyor. Şüpheliler: kartın gölgesi (`Shadow`) ve kartın büyüyüp belirme animasyonu. İlk deneme (gölgesiz) yarım kaldı.
-- [ ] Bildirim ve widget'ı deneme uygulamasında görsel kontrol et.
+- [x] **Kart açıkken arka planın griye dönmesi** (29 Kasım): sebep gölge değil, karartma katmanı. `BoxView` yarı saydam rengi Android'de opak gri çiziyordu; `ShowOverlay`'de `Grid` zeminine çevrildi. Kadran ve ödül kartında telefonda doğrulandı.
+- [x] Widget telefonda görüldü (29 Kasım): 4x2'de güneş çok büyüktü, durdur düğmesi kırpılıyor ve "Odaklanıyorsun" kesiliyordu. Güneş artık sağ sütuna en az 120dp bırakacak kadar küçülüyor (`TimerWidget.cs`, `widget_timer.xml`). **Düzeltilmiş hali telefona kuruldu, henüz bakılmadı.**
+- [ ] Bildirimi deneme uygulamasında görsel kontrol et (kutu içinde kutu gitti mi?).
 
 Deneme düzeni: Mobil artık bu bilgisayarda derleniyor (.NET 10: `%LOCALAPPDATA%\dotnet10\dotnet.exe`, Android API 36 kurulu).
 Kaynak `C:\fsb_widget`'a kopyalanıp şu kimlikle derlenir: `-p:ApplicationId=com.puelvo.flowstate.dev "-p:ApplicationTitle=Flow State Dev" -p:EmbedAssembliesIntoApk=true -p:RuntimeIdentifier=android-arm64`.
@@ -41,7 +42,7 @@ Telefona "Flow State Dev" olarak kurulur, asıl uygulamaya dokunmaz. Telefon USB
 
 ## 2. Sıradaki işler
 
-- [ ] **Hayvan yürüyüşleri:** zebra, zürafa ve filin gerçek yürüyüş kareleri yok (iki poz ve zıplama).
+- [ ] **Hayvan yürüyüşleri:** zebra ve zürafa geldi (29 Kasım, 9 kare). Filin gerçek yürüyüş kareleri hâlâ yok (iki poz ve zıplama).
 - [ ] **`tools/SpriteGen`'i GitHub'a yedekle:** dört kaynak dosyanın tek kopyası bilgisayarda.
 - [x] **Hayvan isimlerinin senkronu** (29 Kasım)
 - [ ] **Şifremi unuttum** (masaüstü ve Android).
